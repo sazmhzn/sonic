@@ -39,7 +39,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
 
     _fadeCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 300),
     );
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
     _fadeCtrl.forward();
@@ -121,7 +121,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                   AnimatedOpacity(
                     opacity: _hasChanges ? 1.0 : 0.4,
                     duration: const Duration(milliseconds: 200),
-                    child: GestureDetector(
+                    child: ResponsiveScale(
                       onTap: _hasChanges && !_isSaving ? _save : null,
                       child: Container(
                         margin: const EdgeInsets.only(right: 16),
@@ -168,16 +168,16 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               Expanded(
                 child: FadeTransition(
                   opacity: _fadeAnim,
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
-                    child: Column(
-                      children: [
-                        _buildAvatarEditor(),
-                        const SizedBox(height: 32),
-                        _buildFormFields(),
-                      ],
-                    ),
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
+                  child: Column(
+                    children: [
+                      _staggeredItem(0, _buildAvatarEditor()),
+                      const SizedBox(height: 32),
+                      _staggeredItem(1, _buildFormFields()),
+                    ],
                   ),
+                ),
                 ),
               ),
             ],
@@ -190,63 +190,66 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   Widget _buildAvatarEditor() {
     return Column(
       children: [
-        Stack(
-          alignment: Alignment.center,
-          children: [
-            // Glow ring
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.3),
-                  width: 2,
-                ),
-              ),
-            ),
-            // Avatar
-            ClipOval(
-              child: CachedNetworkImage(
-                imageUrl: widget.profile.avatarUrl,
-                width: 108,
-                height: 108,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  width: 108,
-                  height: 108,
-                  color: AppColors.surfaceContainerHigh,
-                ),
-              ),
-            ),
-            // Camera overlay
-            Positioned(
-              bottom: 2,
-              right: 2,
-              child: Container(
-                width: 36,
-                height: 36,
+        ResponsiveScale(
+          onTap: () {}, // Trigger file picker in real app
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              // Glow ring
+              Container(
+                width: 120,
+                height: 120,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primary, AppColors.primaryContainer],
+                  border: Border.all(
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                    width: 2,
                   ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.3),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                child: const Icon(
-                  Icons.camera_alt_rounded,
-                  size: 18,
-                  color: AppColors.onPrimary,
                 ),
               ),
-            ),
-          ],
+              // Avatar
+              ClipOval(
+                child: CachedNetworkImage(
+                  imageUrl: widget.profile.avatarUrl,
+                  width: 108,
+                  height: 108,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) => Container(
+                    width: 108,
+                    height: 108,
+                    color: AppColors.surfaceContainerHigh,
+                  ),
+                ),
+              ),
+              // Camera overlay
+              Positioned(
+                bottom: 2,
+                right: 2,
+                child: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(
+                      colors: [AppColors.primary, AppColors.primaryContainer],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.3),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_rounded,
+                    size: 18,
+                    color: AppColors.onPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         Text(
@@ -257,6 +260,30 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           ),
         ),
       ],
+    );
+  }
+
+  Widget _staggeredItem(int index, Widget child) {
+    return AnimatedBuilder(
+      animation: _fadeCtrl,
+      builder: (context, widget) {
+        final double delay = index * 0.1;
+        final double start = delay.clamp(0.0, 1.0);
+        final double end = (delay + 0.5).clamp(0.0, 1.0);
+
+        final animation = CurvedAnimation(
+          parent: _fadeCtrl,
+          curve: Interval(start, end, curve: Curves.easeOut),
+        );
+
+        return FadeTransition(
+          opacity: animation,
+          child: Transform.translate(
+            offset: Offset(0, 16 * (1 - animation.value)),
+            child: child,
+          ),
+        );
+      },
     );
   }
 

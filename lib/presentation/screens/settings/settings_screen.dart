@@ -28,7 +28,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     super.initState();
     _fadeCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 300),
     );
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
 
@@ -90,27 +90,24 @@ class _SettingsScreenState extends State<SettingsScreen>
                           strokeWidth: 2.5,
                         ),
                       )
-                    : FadeTransition(
-                        opacity: _fadeAnim,
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
-                          child: Column(
-                            children: [
-                              _buildPlaybackSection(),
-                              const SizedBox(height: 20),
-                              _buildAudioQualitySection(),
-                              const SizedBox(height: 20),
-                              _buildNotificationsSection(),
-                              const SizedBox(height: 20),
-                              _buildContentSection(),
-                              const SizedBox(height: 20),
-                              _buildStorageSection(),
-                              const SizedBox(height: 20),
-                              _buildAboutSection(),
-                              const SizedBox(height: 32),
-                              _buildLogoutButton(),
-                            ],
-                          ),
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
+                        child: Column(
+                          children: [
+                            _staggeredItem(0, _buildPlaybackSection()),
+                            const SizedBox(height: 20),
+                            _staggeredItem(1, _buildAudioQualitySection()),
+                            const SizedBox(height: 20),
+                            _staggeredItem(2, _buildNotificationsSection()),
+                            const SizedBox(height: 20),
+                            _staggeredItem(3, _buildContentSection()),
+                            const SizedBox(height: 20),
+                            _staggeredItem(4, _buildStorageSection()),
+                            const SizedBox(height: 20),
+                            _staggeredItem(5, _buildAboutSection()),
+                            const SizedBox(height: 32),
+                            _staggeredItem(6, _buildLogoutButton()),
+                          ],
                         ),
                       ),
               ),
@@ -185,7 +182,7 @@ class _SettingsScreenState extends State<SettingsScreen>
             final isSelected = _settings!.audioQuality == q;
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: GestureDetector(
+              child: ResponsiveScale(
                 onTap: () =>
                     _updateSetting((s) => s.copyWith(audioQuality: q)),
                 child: AnimatedContainer(
@@ -360,7 +357,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   }
 
   Widget _buildLogoutButton() {
-    return GestureDetector(
+    return ResponsiveScale(
       onTap: () {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -472,9 +469,8 @@ class _SettingsScreenState extends State<SettingsScreen>
     required String value,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return ResponsiveScale(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
       child: Row(
         children: [
           Container(
@@ -513,6 +509,33 @@ class _SettingsScreenState extends State<SettingsScreen>
           ),
         ],
       ),
+    );
+  }
+
+  Widget _staggeredItem(int index, Widget child) {
+    return AnimatedBuilder(
+      animation: _fadeCtrl,
+      builder: (context, widget) {
+        final double delay = index * 0.05; // Slightly faster stagger
+        final double start = delay.clamp(0.0, 1.0);
+        final double end = (delay + 0.4).clamp(0.0, 1.0);
+
+        final animation = CurvedAnimation(
+          parent: _fadeCtrl,
+          curve: Interval(start, end, curve: Curves.easeOut),
+        );
+
+        return FadeTransition(
+          opacity: animation,
+          child: Transform.translate(
+            offset: Offset(0, 16 * (1 - animation.value)),
+            child: Transform.scale(
+              scale: 0.97 + (0.03 * animation.value),
+              child: child,
+            ),
+          ),
+        );
+      },
     );
   }
 

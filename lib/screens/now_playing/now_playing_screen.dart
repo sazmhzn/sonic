@@ -6,6 +6,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../data/sample_data.dart';
+import '../../presentation/widgets/shared_widgets.dart';
 
 class NowPlayingScreen extends StatefulWidget {
   const NowPlayingScreen({super.key});
@@ -28,7 +29,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     super.initState();
     _albumScaleController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 500),
+      duration: const Duration(milliseconds: 200),
     );
     _albumScale = Tween<double>(begin: 0.95, end: 1.0).animate(
       CurvedAnimation(parent: _albumScaleController, curve: Curves.easeOutCubic),
@@ -79,17 +80,17 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                     child: Column(
                       children: [
                         const SizedBox(height: 8),
-                        _buildAlbumArt(),
+                        _staggeredItem(0, _buildAlbumArt()),
                         const SizedBox(height: 32),
-                        _buildTrackInfo(),
+                        _staggeredItem(1, _buildTrackInfo()),
                         const SizedBox(height: 24),
-                        _buildProgressBar(),
+                        _staggeredItem(2, _buildProgressBar()),
                         const SizedBox(height: 24),
-                        _buildPlaybackControls(),
+                        _staggeredItem(3, _buildPlaybackControls()),
                         const SizedBox(height: 40),
-                        _buildLyricsSection(),
+                        _staggeredItem(4, _buildLyricsSection()),
                         const SizedBox(height: 24),
-                        _buildSecondaryControls(),
+                        _staggeredItem(5, _buildSecondaryControls()),
                       ],
                     ),
                   ),
@@ -122,13 +123,16 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
         child: Row(
           children: [
             // Down‑chevron (collapses the Now Playing screen)
-            IconButton(
-              icon: const Icon(
-                Icons.keyboard_arrow_down,
-                color: AppColors.primary,
-                size: 28,
+            ResponsiveScale(
+              onTap: () => Navigator.of(context).pop(),
+              child: const Padding(
+                padding: EdgeInsets.all(8.0),
+                child: Icon(
+                  Icons.keyboard_arrow_down,
+                  color: AppColors.primary,
+                  size: 28,
+                ),
               ),
-              onPressed: () => Navigator.of(context).pop(),
             ),
             const SizedBox(width: 4),
             Text(
@@ -141,25 +145,51 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
               ),
             ),
             const Spacer(),
-            IconButton(
-              icon: const Icon(
-                Icons.settings_outlined,
-                color: AppColors.onSurfaceVariant,
-                size: 22,
+            ResponsiveScale(
+              onTap: () {},
+              child: const Padding(
+                padding: EdgeInsets.all(8.0),
+                child: Icon(
+                  Icons.settings_outlined,
+                  color: AppColors.onSurfaceVariant,
+                  size: 22,
+                ),
               ),
-              onPressed: () {},
             ),
-            ClipOval(
-              child: CachedNetworkImage(
-                imageUrl: SampleData.nowPlayingProfileUrl,
-                width: 32,
-                height: 32,
-                fit: BoxFit.cover,
+            ResponsiveScale(
+              onTap: () {},
+              child: ClipOval(
+                child: CachedNetworkImage(
+                  imageUrl: SampleData.nowPlayingProfileUrl,
+                  width: 32,
+                  height: 32,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _staggeredItem(int index, Widget child) {
+    final double delay = index * 0.08;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: const Duration(milliseconds: 600),
+      curve: Interval(delay.clamp(0.0, 1.0), (delay + 0.4).clamp(0.0, 1.0),
+          curve: Curves.easeOutCubic),
+      builder: (context, value, child) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, 16 * (1 - value)),
+            child: child,
+          ),
+        );
+      },
+      child: child,
     );
   }
 
@@ -285,14 +315,17 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
             ],
           ),
         ),
-        IconButton(
-          icon: Icon(
-            Icons.favorite,
-            color:
-                _isFavorite ? AppColors.primary : AppColors.onSurfaceVariant,
-            size: 26,
+        ResponsiveScale(
+          onTap: () => setState(() => _isFavorite = !_isFavorite),
+          child: Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Icon(
+              Icons.favorite,
+              color:
+                  _isFavorite ? AppColors.primary : AppColors.onSurfaceVariant,
+              size: 26,
+            ),
           ),
-          onPressed: () => setState(() => _isFavorite = !_isFavorite),
         ),
       ],
     );
@@ -351,25 +384,25 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        IconButton(
-          icon: const Icon(Icons.shuffle, size: 24),
-          color: AppColors.onSurfaceVariant,
-          onPressed: () {},
+        ResponsiveScale(
+          onTap: () {},
+          child: const Icon(Icons.shuffle,
+              size: 24, color: AppColors.onSurfaceVariant),
         ),
         Row(
           children: [
-            IconButton(
-              icon: const Icon(Icons.skip_previous_rounded, size: 36),
-              color: AppColors.onSurface,
-              onPressed: () {},
+            ResponsiveScale(
+              onTap: () {},
+              child: const Icon(Icons.skip_previous_rounded,
+                  size: 44, color: AppColors.onSurface),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 20),
             // Play / Pause (big gradient button)
-            GestureDetector(
+            ResponsiveScale(
               onTap: () => setState(() => _isPlaying = !_isPlaying),
               child: Container(
-                width: 72,
-                height: 72,
+                width: 76,
+                height: 76,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: const LinearGradient(
@@ -379,33 +412,31 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withValues(alpha: 0.2),
+                      color: AppColors.primary.withValues(alpha: 0.3),
                       blurRadius: 24,
                       offset: const Offset(0, 8),
                     ),
                   ],
                 ),
                 child: Icon(
-                  _isPlaying
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
+                  _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   color: AppColors.onPrimary,
-                  size: 36,
+                  size: 40,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            IconButton(
-              icon: const Icon(Icons.skip_next_rounded, size: 36),
-              color: AppColors.onSurface,
-              onPressed: () {},
+            const SizedBox(width: 20),
+            ResponsiveScale(
+              onTap: () {},
+              child: const Icon(Icons.skip_next_rounded,
+                  size: 44, color: AppColors.onSurface),
             ),
           ],
         ),
-        IconButton(
-          icon: const Icon(Icons.repeat_rounded, size: 24),
-          color: AppColors.primary,
-          onPressed: () {},
+        ResponsiveScale(
+          onTap: () {},
+          child: const Icon(Icons.repeat_rounded,
+              size: 24, color: AppColors.primary),
         ),
       ],
     );
@@ -496,13 +527,31 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   Widget _buildSecondaryControls() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: const [
-        Icon(Icons.devices_outlined,
-            color: AppColors.onSurfaceVariant, size: 24),
-        Icon(Icons.share_outlined,
-            color: AppColors.onSurfaceVariant, size: 24),
-        Icon(Icons.queue_music_rounded,
-            color: AppColors.onSurfaceVariant, size: 24),
+      children: [
+        ResponsiveScale(
+          onTap: () {},
+          child: const Padding(
+            padding: EdgeInsets.all(8.0),
+            child: Icon(Icons.devices_outlined,
+                color: AppColors.onSurfaceVariant, size: 24),
+          ),
+        ),
+        ResponsiveScale(
+          onTap: () {},
+          child: const Padding(
+            padding: EdgeInsets.all(8.0),
+            child: Icon(Icons.share_outlined,
+                color: AppColors.onSurfaceVariant, size: 24),
+          ),
+        ),
+        ResponsiveScale(
+          onTap: () {},
+          child: const Padding(
+            padding: EdgeInsets.all(8.0),
+            child: Icon(Icons.queue_music_rounded,
+                color: AppColors.onSurfaceVariant, size: 24),
+          ),
+        ),
       ],
     );
   }
@@ -550,9 +599,8 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   }
 
   Widget _navItem(IconData icon, bool isActive, VoidCallback onTap) {
-    return GestureDetector(
+    return ResponsiveScale(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(12),

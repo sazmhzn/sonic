@@ -31,7 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     super.initState();
     _fadeCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 300),
     );
     _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
 
@@ -82,13 +82,16 @@ class _ProfileScreenState extends State<ProfileScreen>
               ScreenTopBar(
                 title: 'Profile',
                 actions: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.settings_outlined,
-                      color: AppColors.onSurfaceVariant,
-                      size: 22,
+                  ResponsiveScale(
+                    onTap: () => _navigateTo(context, const SettingsScreen()),
+                    child: const Padding(
+                      padding: EdgeInsets.all(8.0),
+                      child: Icon(
+                        Icons.settings_outlined,
+                        color: AppColors.onSurfaceVariant,
+                        size: 22,
+                      ),
                     ),
-                    onPressed: () => _navigateTo(context, const SettingsScreen()),
                   ),
                 ],
               ),
@@ -100,23 +103,20 @@ class _ProfileScreenState extends State<ProfileScreen>
                           strokeWidth: 2.5,
                         ),
                       )
-                    : FadeTransition(
-                        opacity: _fadeAnim,
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
-                          child: Column(
-                            children: [
-                              _buildAvatarSection(),
-                              const SizedBox(height: 32),
-                              _buildStatsRow(),
-                              const SizedBox(height: 28),
-                              _buildBioSection(),
-                              const SizedBox(height: 28),
-                              _buildFavoriteGenres(),
-                              const SizedBox(height: 28),
-                              _buildRecentActivity(),
-                            ],
-                          ),
+                    : SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
+                        child: Column(
+                          children: [
+                            _staggeredItem(0, _buildAvatarSection()),
+                            const SizedBox(height: 32),
+                            _staggeredItem(1, _buildStatsRow()),
+                            const SizedBox(height: 28),
+                            _staggeredItem(2, _buildBioSection()),
+                            const SizedBox(height: 28),
+                            _staggeredItem(3, _buildFavoriteGenres()),
+                            const SizedBox(height: 28),
+                            _staggeredItem(4, _buildRecentActivity()),
+                          ],
                         ),
                       ),
               ),
@@ -193,7 +193,7 @@ class _ProfileScreenState extends State<ProfileScreen>
         ),
         const SizedBox(height: 20),
         // Edit profile button
-        GestureDetector(
+        ResponsiveScale(
           onTap: () async {
             final updated = await Navigator.of(context).push<UserProfile>(
               PageRouteBuilder(
@@ -202,16 +202,19 @@ class _ProfileScreenState extends State<ProfileScreen>
                 transitionsBuilder: (context, animation, secondaryAnimation, child) {
                   return SlideTransition(
                     position: Tween<Offset>(
-                      begin: const Offset(1, 0),
+                      begin: const Offset(0.1, 0), // Subtle entry
                       end: Offset.zero,
                     ).animate(CurvedAnimation(
                       parent: animation,
-                      curve: Curves.easeOutCubic,
+                      curve: const Cubic(0.23, 1, 0.32, 1), // Strong ease-out
                     )),
-                    child: child,
+                    child: FadeTransition(
+                      opacity: animation,
+                      child: child,
+                    ),
                   );
                 },
-                transitionDuration: const Duration(milliseconds: 350),
+                transitionDuration: const Duration(milliseconds: 300),
               ),
             );
             if (updated != null && mounted) {
@@ -431,6 +434,33 @@ class _ProfileScreenState extends State<ProfileScreen>
     );
   }
 
+  Widget _staggeredItem(int index, Widget child) {
+    return AnimatedBuilder(
+      animation: _fadeCtrl,
+      builder: (context, widget) {
+        final double delay = index * 0.08;
+        final double start = delay.clamp(0.0, 1.0);
+        final double end = (delay + 0.4).clamp(0.0, 1.0);
+
+        final animation = CurvedAnimation(
+          parent: _fadeCtrl,
+          curve: Interval(start, end, curve: Curves.easeOut),
+        );
+
+        return FadeTransition(
+          opacity: animation,
+          child: Transform.translate(
+            offset: Offset(0, 20 * (1 - animation.value)),
+            child: Transform.scale(
+              scale: 0.95 + (0.05 * animation.value),
+              child: child,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   void _navigateTo(BuildContext context, Widget screen) {
     Navigator.of(context).push(
       PageRouteBuilder(
@@ -438,16 +468,19 @@ class _ProfileScreenState extends State<ProfileScreen>
         transitionsBuilder: (_, animation, __, child) {
           return SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(1, 0),
+              begin: const Offset(0.1, 0),
               end: Offset.zero,
             ).animate(CurvedAnimation(
               parent: animation,
-              curve: Curves.easeOutCubic,
+              curve: const Cubic(0.23, 1, 0.32, 1),
             )),
-            child: child,
+            child: FadeTransition(
+              opacity: animation,
+              child: child,
+            ),
           );
         },
-        transitionDuration: const Duration(milliseconds: 350),
+        transitionDuration: const Duration(milliseconds: 300),
       ),
     );
   }

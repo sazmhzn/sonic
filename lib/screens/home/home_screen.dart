@@ -10,6 +10,7 @@ import '../../data/sample_data.dart';
 import '../../presentation/screens/profile/profile_screen.dart';
 import '../../presentation/screens/settings/settings_screen.dart';
 import '../now_playing/now_playing_screen.dart';
+import '../../presentation/widgets/shared_widgets.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -42,7 +43,7 @@ class HomeScreen extends StatelessWidget {
                 leading: Padding(
                   padding: const EdgeInsets.only(left: 16),
                   child: Center(
-                    child: GestureDetector(
+                    child: ResponsiveScale(
                       onTap: () => _navigateSlide(context, const ProfileScreen()),
                       child: ClipOval(
                         child: CachedNetworkImage(
@@ -61,12 +62,15 @@ class HomeScreen extends StatelessWidget {
                   ),
                 ),
                 actions: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.settings_outlined,
-                      color: AppColors.onSurfaceVariant,
+                  ResponsiveScale(
+                    onTap: () => _navigateSlide(context, const SettingsScreen()),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      child: Icon(
+                        Icons.settings_outlined,
+                        color: AppColors.onSurfaceVariant,
+                      ),
                     ),
-                    onPressed: () => _navigateSlide(context, const SettingsScreen()),
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -77,24 +81,19 @@ class HomeScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 160),
                 sliver: SliverList(
                   delegate: SliverChildListDelegate([
-                    // ── Good Morning ──────────────────────────
                     _buildGreetingSection(),
                     const SizedBox(height: 24),
-
-                    // ── Hero Card ─────────────────────────────
-                    _buildHeroCard(context),
-                    const SizedBox(height: 16),
-
-                    // ── Quick‑access playlist grid ────────────
-                    _buildRecentGrid(),
-                    const SizedBox(height: 40),
-
-                    // ── Made for you ──────────────────────────
-                    _buildMadeForYouSection(),
-                    const SizedBox(height: 40),
-
-                    // ── Trending globally ─────────────────────
-                    _buildTrendingSection(context),
+                    _StaggeredHomeList(
+                      children: [
+                        _buildHeroCard(context),
+                        const SizedBox(height: 16),
+                        _buildRecentGrid(),
+                        const SizedBox(height: 40),
+                        _buildMadeForYouSection(),
+                        const SizedBox(height: 40),
+                        _buildTrendingSection(context),
+                      ],
+                    ),
                   ]),
                 ),
               ),
@@ -121,25 +120,8 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  // ════════════════════════════════════════════════════════════════
-  // WIDGETS
-  // ════════════════════════════════════════════════════════════════
-
-  Widget _buildGreetingSection() {
-    return Text(
-      'Good morning',
-      style: GoogleFonts.plusJakartaSans(
-        fontSize: 34,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.5,
-        color: AppColors.onSurface,
-      ),
-    );
-  }
-
-  /// Full‑width hero card: "Continue listening – Cyberpunk Essentials 2077"
   Widget _buildHeroCard(BuildContext context) {
-    return GestureDetector(
+    return ResponsiveScale(
       onTap: () => _navigateToNowPlaying(context),
       child: Container(
         height: 200,
@@ -205,6 +187,17 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+  Widget _buildGreetingSection() {
+    return Text(
+      'Good morning',
+      style: GoogleFonts.plusJakartaSans(
+        fontSize: 34,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.5,
+        color: AppColors.onSurface,
       ),
     );
   }
@@ -322,7 +315,7 @@ class HomeScreen extends StatelessWidget {
 
   /// Mini‑player bar, tapping navigates to Now Playing.
   Widget _buildMiniPlayer(BuildContext context) {
-    return GestureDetector(
+    return ResponsiveScale(
       onTap: () => _navigateToNowPlaying(context),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
@@ -385,21 +378,27 @@ class HomeScreen extends StatelessWidget {
                           ],
                         ),
                       ),
-                      IconButton(
-                        icon: const Icon(
-                          Icons.devices_outlined,
-                          color: AppColors.onSurfaceVariant,
-                          size: 22,
+                      ResponsiveScale(
+                        onTap: () {},
+                        child: const Padding(
+                          padding: EdgeInsets.all(8.0),
+                          child: Icon(
+                            Icons.devices_outlined,
+                            color: AppColors.onSurfaceVariant,
+                            size: 22,
+                          ),
                         ),
-                        onPressed: () {},
                       ),
-                      IconButton(
-                        icon: const Icon(
-                          Icons.pause,
-                          color: AppColors.onSurface,
-                          size: 28,
+                      ResponsiveScale(
+                        onTap: () {},
+                        child: const Padding(
+                          padding: EdgeInsets.all(4.0),
+                          child: Icon(
+                            Icons.pause,
+                            color: AppColors.onSurface,
+                            size: 28,
+                          ),
                         ),
-                        onPressed: () {},
                       ),
                     ],
                   ),
@@ -490,7 +489,7 @@ class HomeScreen extends StatelessWidget {
 
   /// Gradient play button.
   Widget _playButton({VoidCallback? onTap}) {
-    return GestureDetector(
+    return ResponsiveScale(
       onTap: onTap,
       child: Container(
         width: 48,
@@ -526,16 +525,19 @@ class HomeScreen extends StatelessWidget {
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(0, 1),
+              begin: const Offset(0, 0.1), // Subtle upwards entry
               end: Offset.zero,
             ).animate(CurvedAnimation(
               parent: animation,
-              curve: Curves.easeOutCubic,
+              curve: const Cubic(0.23, 1, 0.32, 1),
             )),
-            child: child,
+            child: FadeTransition(
+              opacity: animation,
+              child: child,
+            ),
           );
         },
-        transitionDuration: const Duration(milliseconds: 400),
+        transitionDuration: const Duration(milliseconds: 300),
       ),
     );
   }
@@ -547,17 +549,78 @@ class HomeScreen extends StatelessWidget {
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return SlideTransition(
             position: Tween<Offset>(
-              begin: const Offset(1, 0),
+              begin: const Offset(0.1, 0),
               end: Offset.zero,
             ).animate(CurvedAnimation(
               parent: animation,
-              curve: Curves.easeOutCubic,
+              curve: const Cubic(0.23, 1, 0.32, 1),
             )),
-            child: child,
+            child: FadeTransition(
+              opacity: animation,
+              child: child,
+            ),
           );
         },
-        transitionDuration: const Duration(milliseconds: 350),
+        transitionDuration: const Duration(milliseconds: 300),
       ),
+    );
+  }
+}
+
+class _StaggeredHomeList extends StatefulWidget {
+  final List<Widget> children;
+  const _StaggeredHomeList({required this.children});
+
+  @override
+  State<_StaggeredHomeList> createState() => _StaggeredHomeListState();
+}
+
+class _StaggeredHomeListState extends State<_StaggeredHomeList>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 600));
+    _ctrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: List.generate(widget.children.length, (index) {
+        final double delay = index * 0.05;
+        final animation = CurvedAnimation(
+          parent: _ctrl,
+          curve: Interval(
+            delay.clamp(0.0, 1.0),
+            (delay + 0.4).clamp(0.0, 1.0),
+            curve: Curves.easeOut,
+          ),
+        );
+
+        return AnimatedBuilder(
+          animation: animation,
+          builder: (context, child) {
+            return FadeTransition(
+              opacity: animation,
+              child: Transform.translate(
+                offset: Offset(0, 12 * (1 - animation.value)),
+                child: child,
+              ),
+            );
+          },
+          child: widget.children[index],
+        );
+      }),
     );
   }
 }
@@ -573,39 +636,41 @@ class _RecentPlaylistTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Row(
-        children: [
-          CachedNetworkImage(
-            imageUrl: playlist.imageUrl,
-            width: 56,
-            height: 56,
-            fit: BoxFit.cover,
-            placeholder: (context, url) => Container(
+    return ResponsiveScale(
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Row(
+          children: [
+            CachedNetworkImage(
+              imageUrl: playlist.imageUrl,
               width: 56,
               height: 56,
-              color: AppColors.surfaceContainerHigh,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              playlist.title,
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.onSurface,
+              fit: BoxFit.cover,
+              placeholder: (context, url) => Container(
+                width: 56,
+                height: 56,
+                color: AppColors.surfaceContainerHigh,
               ),
-              overflow: TextOverflow.ellipsis,
             ),
-          ),
-          const SizedBox(width: 8),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                playlist.title,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.onSurface,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ),
       ),
     );
   }
@@ -618,50 +683,52 @@ class _RecommendationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 160,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Album art
-          Container(
-            width: 160,
-            height: 160,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: AppColors.surfaceContainerLow,
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: CachedNetworkImage(
-              imageUrl: playlist.imageUrl,
-              fit: BoxFit.cover,
-              placeholder: (context, url) => Container(
-                color: AppColors.surfaceContainerHigh,
+    return ResponsiveScale(
+      child: SizedBox(
+        width: 160,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Album art
+            Container(
+              width: 160,
+              height: 160,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: AppColors.surfaceContainerLow,
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: CachedNetworkImage(
+                imageUrl: playlist.imageUrl,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => Container(
+                  color: AppColors.surfaceContainerHigh,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            playlist.title,
-            style: GoogleFonts.inter(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.onSurface,
+            const SizedBox(height: 12),
+            Text(
+              playlist.title,
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AppColors.onSurface,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            playlist.subtitle,
-            style: GoogleFonts.inter(
-              fontSize: 12,
-              color: AppColors.onSurfaceVariant,
+            const SizedBox(height: 4),
+            Text(
+              playlist.subtitle,
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                color: AppColors.onSurfaceVariant,
+              ),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -680,7 +747,7 @@ class _TrendingTrackRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return ResponsiveScale(
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -778,9 +845,8 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return ResponsiveScale(
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(12),

@@ -44,6 +44,69 @@ class GlassCard extends StatelessWidget {
   }
 }
 
+/// A wrapper that provides a subtle scale‑down effect on press.
+/// This implements Emil Kowalski's "Buttons must feel responsive" principle.
+class ResponsiveScale extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final double scale;
+  final Duration duration;
+
+  const ResponsiveScale({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.scale = 0.97,
+    this.duration = const Duration(milliseconds: 120),
+  });
+
+  @override
+  State<ResponsiveScale> createState() => _ResponsiveScaleState();
+}
+
+class _ResponsiveScaleState extends State<ResponsiveScale>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _scaleAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: widget.duration,
+    );
+    _scaleAnimation = Tween<double>(
+      begin: 1.0,
+      end: widget.scale,
+    ).animate(CurvedAnimation(
+      parent: _controller,
+      curve: Curves.easeOut,
+    ));
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (_) => _controller.forward(),
+      onTapUp: (_) => _controller.reverse(),
+      onTapCancel: () => _controller.reverse(),
+      onTap: widget.onTap,
+      behavior: HitTestBehavior.opaque,
+      child: ScaleTransition(
+        scale: _scaleAnimation,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 /// Section header with optional trailing action.
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -72,7 +135,7 @@ class SectionHeader extends StatelessWidget {
           ),
         ),
         if (trailing != null)
-          GestureDetector(
+          ResponsiveScale(
             onTap: onTrailingTap,
             child: Text(
               trailing!,
