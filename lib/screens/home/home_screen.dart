@@ -113,7 +113,7 @@ class HomeScreen extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: _buildBottomNav(context, 0),
+            child: AppBottomNav(activeIndex: 0),
           ),
         ],
       ),
@@ -434,58 +434,7 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  /// Shared bottom navigation bar.
-  static Widget _buildBottomNav(BuildContext context, int activeIndex) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(24),
-        topRight: Radius.circular(24),
-      ),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          height: 80,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLow.withValues(alpha: 0.7),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(24),
-              topRight: Radius.circular(24),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.4),
-                blurRadius: 40,
-                offset: const Offset(0, -10),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            top: false,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _NavItem(
-                  icon: Icons.home_rounded,
-                  isActive: activeIndex == 0,
-                  onTap: () {},
-                ),
-                _NavItem(
-                  icon: Icons.search_rounded,
-                  isActive: activeIndex == 1,
-                  onTap: () {},
-                ),
-                _NavItem(
-                  icon: Icons.library_music_rounded,
-                  isActive: activeIndex == 2,
-                  onTap: () {},
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  // Bottom nav extracted to shared widget (`AppBottomNav`).
 
   /// Gradient play button.
   Widget _playButton({VoidCallback? onTap}) {
@@ -833,33 +782,4 @@ class _TrendingTrackRow extends StatelessWidget {
 }
 
 /// Single item in the bottom navigation bar.
-class _NavItem extends StatelessWidget {
-  final IconData icon;
-  final bool isActive;
-  final VoidCallback onTap;
-  const _NavItem({
-    required this.icon,
-    required this.isActive,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ResponsiveScale(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isActive ? AppColors.primary : Colors.transparent,
-        ),
-        child: Icon(
-          icon,
-          color: isActive ? AppColors.background : AppColors.onSurfaceVariant,
-          size: 26,
-        ),
-      ),
-    );
-  }
-}
+// Nav item extracted to shared widget.

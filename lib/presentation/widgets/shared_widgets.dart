@@ -5,6 +5,50 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
 
+class AppSpacing {
+  AppSpacing._();
+
+  static const double screenPadding = 24;
+  static const double topBarHeight = 64;
+  static const double cardRadius = 20;
+  static const double controlRadius = 12;
+}
+
+/// Shared "Sonic Editorial" background with subtle radial glow.
+class AppBackground extends StatelessWidget {
+  final Widget child;
+  final double glowAlpha;
+
+  const AppBackground({
+    super.key,
+    required this.child,
+    this.glowAlpha = 0.14,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0, -1.3),
+                radius: 1.4,
+                colors: [
+                  AppColors.primaryContainer.withValues(alpha: glowAlpha),
+                  AppColors.background,
+                ],
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
 /// Glassmorphism‑styled section card used across Profile & Settings.
 /// Open/Closed principle: extend appearance via [child] without modifying
 /// this widget itself.
@@ -22,7 +66,7 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = borderRadius ?? 20;
+    final radius = borderRadius ?? AppSpacing.cardRadius;
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius),
       child: BackdropFilter(
@@ -107,6 +151,36 @@ class _ResponsiveScaleState extends State<ResponsiveScale>
   }
 }
 
+/// Consistent icon button hit target with press feedback.
+class AppIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onTap;
+  final Color color;
+  final double size;
+  final EdgeInsets padding;
+
+  const AppIconButton({
+    super.key,
+    required this.icon,
+    this.onTap,
+    this.color = AppColors.onSurfaceVariant,
+    this.size = 22,
+    this.padding = const EdgeInsets.all(8),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ResponsiveScale(
+      onTap: 
+      ,
+      child: Padding(
+        padding: padding,
+        child: Icon(icon, color: color, size: size),
+      ),
+    );
+  }
+}
+
 /// Section header with optional trailing action.
 class SectionHeader extends StatelessWidget {
   final String title;
@@ -155,12 +229,14 @@ class SectionHeader extends StatelessWidget {
 class ScreenTopBar extends StatelessWidget {
   final String title;
   final VoidCallback? onBack;
+  final IconData leadingIcon;
   final List<Widget>? actions;
 
   const ScreenTopBar({
     super.key,
     required this.title,
     this.onBack,
+    this.leadingIcon = Icons.arrow_back_ios_new_rounded,
     this.actions,
   });
 
@@ -171,15 +247,11 @@ class ScreenTopBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: SizedBox(
-          height: 64,
+          height: AppSpacing.topBarHeight,
           child: Row(
             children: [
               IconButton(
-                icon: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  color: AppColors.primary,
-                  size: 22,
-                ),
+                icon: Icon(leadingIcon, color: AppColors.primary, size: 22),
                 onPressed: onBack ?? () => Navigator.of(context).pop(),
               ),
               const SizedBox(width: 4),
@@ -197,6 +269,103 @@ class ScreenTopBar extends StatelessWidget {
               if (actions != null) ...actions!,
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shared bottom navigation bar used on Home and Now Playing.
+class AppBottomNav extends StatelessWidget {
+  final int activeIndex;
+  final void Function(int index)? onTap;
+
+  const AppBottomNav({
+    super.key,
+    required this.activeIndex,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(24),
+        topRight: Radius.circular(24),
+      ),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          height: 80,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceContainerLow.withValues(alpha: 0.7),
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.4),
+                blurRadius: 40,
+                offset: const Offset(0, -10),
+              ),
+            ],
+          ),
+          child: SafeArea(
+            top: false,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _AppNavItem(
+                  icon: Icons.home_rounded,
+                  isActive: activeIndex == 0,
+                  onTap: () => onTap?.call(0),
+                ),
+                _AppNavItem(
+                  icon: Icons.search_rounded,
+                  isActive: activeIndex == 1,
+                  onTap: () => onTap?.call(1),
+                ),
+                _AppNavItem(
+                  icon: Icons.library_music_rounded,
+                  isActive: activeIndex == 2,
+                  onTap: () => onTap?.call(2),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AppNavItem extends StatelessWidget {
+  final IconData icon;
+  final bool isActive;
+  final VoidCallback? onTap;
+
+  const _AppNavItem({
+    required this.icon,
+    required this.isActive,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ResponsiveScale(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: isActive ? AppColors.primary : Colors.transparent,
+        ),
+        child: Icon(
+          icon,
+          color: isActive ? AppColors.background : AppColors.onSurfaceVariant,
+          size: 26,
         ),
       ),
     );

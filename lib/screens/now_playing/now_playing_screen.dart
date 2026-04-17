@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -47,124 +45,60 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          // ── Editorial gradient glow (radial from top) ─────────
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -1.2),
-                  radius: 1.5,
-                  colors: [
-                    AppColors.primaryContainer.withValues(alpha: 0.2),
-                    AppColors.background,
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          // ── Main content ──────────────────────────────────────
-          SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                // Top bar
-                _buildTopBar(),
-
-                // Scrollable body
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 120),
-                    child: Column(
-                      children: [
-                        const SizedBox(height: 8),
-                        _staggeredItem(0, _buildAlbumArt()),
-                        const SizedBox(height: 32),
-                        _staggeredItem(1, _buildTrackInfo()),
-                        const SizedBox(height: 24),
-                        _staggeredItem(2, _buildProgressBar()),
-                        const SizedBox(height: 24),
-                        _staggeredItem(3, _buildPlaybackControls()),
-                        const SizedBox(height: 40),
-                        _staggeredItem(4, _buildLyricsSection()),
-                        const SizedBox(height: 24),
-                        _staggeredItem(5, _buildSecondaryControls()),
-                      ],
+      body: AppBackground(
+        glowAlpha: 0.20,
+        child: Stack(
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  ScreenTopBar(
+                    title: 'Now Playing',
+                    leadingIcon: Icons.keyboard_arrow_down_rounded,
+                    actions: const [
+                      AppIconButton(icon: Icons.settings_outlined),
+                      SizedBox(width: 4),
+                    ],
+                  ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenPadding,
+                        8,
+                        AppSpacing.screenPadding,
+                        120,
+                      ),
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 8),
+                          _staggeredItem(0, _buildAlbumArt()),
+                          const SizedBox(height: 32),
+                          _staggeredItem(1, _buildTrackInfo()),
+                          const SizedBox(height: 24),
+                          _staggeredItem(2, _buildProgressBar()),
+                          const SizedBox(height: 24),
+                          _staggeredItem(3, _buildPlaybackControls()),
+                          const SizedBox(height: 40),
+                          _staggeredItem(4, _buildLyricsSection()),
+                          const SizedBox(height: 24),
+                          _staggeredItem(5, _buildSecondaryControls()),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ),
-
-          // ── Bottom Nav ────────────────────────────────────────
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: _buildBottomNav(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ════════════════════════════════════════════════════════════════
-  // WIDGETS
-  // ════════════════════════════════════════════════════════════════
-
-  Widget _buildTopBar() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: SizedBox(
-        height: 64,
-        child: Row(
-          children: [
-            // Down‑chevron (collapses the Now Playing screen)
-            ResponsiveScale(
-              onTap: () => Navigator.of(context).pop(),
-              child: const Padding(
-                padding: EdgeInsets.all(8.0),
-                child: Icon(
-                  Icons.keyboard_arrow_down,
-                  color: AppColors.primary,
-                  size: 28,
-                ),
+                ],
               ),
             ),
-            const SizedBox(width: 4),
-            Text(
-              'SONIC EDITORIAL',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.5,
-                color: AppColors.onSurface,
-              ),
-            ),
-            const Spacer(),
-            ResponsiveScale(
-              onTap: () {},
-              child: const Padding(
-                padding: EdgeInsets.all(8.0),
-                child: Icon(
-                  Icons.settings_outlined,
-                  color: AppColors.onSurfaceVariant,
-                  size: 22,
-                ),
-              ),
-            ),
-            ResponsiveScale(
-              onTap: () {},
-              child: ClipOval(
-                child: CachedNetworkImage(
-                  imageUrl: SampleData.nowPlayingProfileUrl,
-                  width: 32,
-                  height: 32,
-                  fit: BoxFit.cover,
-                ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AppBottomNav(
+                activeIndex: 2,
+                onTap: (i) {
+                  if (i == 0) Navigator.of(context).pop();
+                },
               ),
             ),
           ],
@@ -172,6 +106,10 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
       ),
     );
   }
+
+  // ════════════════════════════════════════════════════════════════
+  // WIDGETS
+  // ════════════════════════════════════════════════════════════════
 
   Widget _staggeredItem(int index, Widget child) {
     final double delay = index * 0.08;
@@ -444,68 +382,32 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
 
   /// Glassmorphism lyrics card.
   Widget _buildLyricsSection() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(28),
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLow.withValues(alpha: 0.7),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: AppColors.outlineVariant.withValues(alpha: 0.1),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Header
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'LYRICS',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 3,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const Icon(
-                    Icons.fullscreen,
-                    color: AppColors.onSurfaceVariant,
-                    size: 22,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-
-              // Lyrics lines
-              _lyricLine(
-                'Neon lights flicker in the dark',
-                isActive: false,
-              ),
-              const SizedBox(height: 14),
-              _lyricLine(
-                'Tracing shadows where we left a mark',
-                isActive: true,
-              ),
-              const SizedBox(height: 14),
-              _lyricLine(
-                'Electric pulses running through my veins',
-                isActive: false,
-              ),
-              const SizedBox(height: 14),
-              _lyricLine(
-                'Washing away all the digital stains',
-                isActive: false,
+    return GlassCard(
+      borderRadius: 16,
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: const [
+              SectionHeader(title: 'LYRICS'),
+              Icon(
+                Icons.fullscreen,
+                color: AppColors.onSurfaceVariant,
+                size: 22,
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 20),
+          _lyricLine('Neon lights flicker in the dark', isActive: false),
+          const SizedBox(height: 14),
+          _lyricLine('Tracing shadows where we left a mark', isActive: true),
+          const SizedBox(height: 14),
+          _lyricLine('Electric pulses running through my veins', isActive: false),
+          const SizedBox(height: 14),
+          _lyricLine('Washing away all the digital stains', isActive: false),
+        ],
       ),
     );
   }
@@ -556,64 +458,5 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
-  Widget _buildBottomNav() {
-    return ClipRRect(
-      borderRadius: const BorderRadius.only(
-        topLeft: Radius.circular(24),
-        topRight: Radius.circular(24),
-      ),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          height: 80,
-          decoration: BoxDecoration(
-            color: AppColors.surfaceContainerLow.withValues(alpha: 0.7),
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(24),
-              topRight: Radius.circular(24),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.4),
-                blurRadius: 40,
-                offset: const Offset(0, -10),
-              ),
-            ],
-          ),
-          child: SafeArea(
-            top: false,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _navItem(Icons.home_rounded, false, () {
-                  Navigator.of(context).pop();
-                }),
-                _navItem(Icons.search_rounded, false, () {}),
-                _navItem(Icons.library_music_rounded, true, () {}),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _navItem(IconData icon, bool isActive, VoidCallback onTap) {
-    return ResponsiveScale(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isActive ? AppColors.primary : Colors.transparent,
-        ),
-        child: Icon(
-          icon,
-          color: isActive ? AppColors.background : AppColors.onSurfaceVariant,
-          size: 26,
-        ),
-      ),
-    );
-  }
+  // Bottom nav extracted to shared widget (`AppBottomNav`).
 }

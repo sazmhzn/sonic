@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -18,7 +16,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _fadeCtrl;
-  late final Animation<double> _fadeAnim;
 
   AppSettings? _settings;
   bool _isLoading = true;
@@ -30,7 +27,6 @@ class _SettingsScreenState extends State<SettingsScreen>
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
-    _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
 
     _loadSettings();
   }
@@ -61,59 +57,47 @@ class _SettingsScreenState extends State<SettingsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          // Radial glow
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -1.3),
-                  radius: 1.4,
-                  colors: [
-                    AppColors.primaryContainer.withValues(alpha: 0.12),
-                    AppColors.background,
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          Column(
-            children: [
-              const ScreenTopBar(title: 'Settings'),
-              Expanded(
-                child: _isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.primary,
-                          strokeWidth: 2.5,
-                        ),
-                      )
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
-                        child: Column(
-                          children: [
-                            _staggeredItem(0, _buildPlaybackSection()),
-                            const SizedBox(height: 20),
-                            _staggeredItem(1, _buildAudioQualitySection()),
-                            const SizedBox(height: 20),
-                            _staggeredItem(2, _buildNotificationsSection()),
-                            const SizedBox(height: 20),
-                            _staggeredItem(3, _buildContentSection()),
-                            const SizedBox(height: 20),
-                            _staggeredItem(4, _buildStorageSection()),
-                            const SizedBox(height: 20),
-                            _staggeredItem(5, _buildAboutSection()),
-                            const SizedBox(height: 32),
-                            _staggeredItem(6, _buildLogoutButton()),
-                          ],
-                        ),
+      body: AppBackground(
+        glowAlpha: 0.12,
+        child: Column(
+          children: [
+            const ScreenTopBar(title: 'Settings'),
+            Expanded(
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                        strokeWidth: 2.5,
                       ),
-              ),
-            ],
-          ),
-        ],
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenPadding,
+                        8,
+                        AppSpacing.screenPadding,
+                        48,
+                      ),
+                      child: Column(
+                        children: [
+                          _staggeredItem(0, _buildPlaybackSection()),
+                          const SizedBox(height: 20),
+                          _staggeredItem(1, _buildAudioQualitySection()),
+                          const SizedBox(height: 20),
+                          _staggeredItem(2, _buildNotificationsSection()),
+                          const SizedBox(height: 20),
+                          _staggeredItem(3, _buildContentSection()),
+                          const SizedBox(height: 20),
+                          _staggeredItem(4, _buildStorageSection()),
+                          const SizedBox(height: 20),
+                          _staggeredItem(5, _buildAboutSection()),
+                          const SizedBox(height: 32),
+                          _staggeredItem(6, _buildLogoutButton()),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
