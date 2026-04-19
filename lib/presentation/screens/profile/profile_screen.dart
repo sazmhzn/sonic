@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -21,7 +19,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _fadeCtrl;
-  late final Animation<double> _fadeAnim;
 
   UserProfile? _profile;
   bool _isLoading = true;
@@ -33,7 +30,6 @@ class _ProfileScreenState extends State<ProfileScreen>
       vsync: this,
       duration: const Duration(milliseconds: 300),
     );
-    _fadeAnim = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
 
     _loadProfile();
   }
@@ -59,70 +55,52 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          // Radial glow
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -1.3),
-                  radius: 1.4,
-                  colors: [
-                    AppColors.primaryContainer.withValues(alpha: 0.18),
-                    AppColors.background,
-                  ],
+      body: AppBackground(
+        glowAlpha: 0.18,
+        child: Column(
+          children: [
+            ScreenTopBar(
+              title: 'Profile',
+              actions: [
+                AppIconButton(
+                  icon: Icons.settings_outlined,
+                  onTap: () => _navigateTo(context, const SettingsScreen()),
                 ),
-              ),
+                const SizedBox(width: 4),
+              ],
             ),
-          ),
-
-          Column(
-            children: [
-              ScreenTopBar(
-                title: 'Profile',
-                actions: [
-                  ResponsiveScale(
-                    onTap: () => _navigateTo(context, const SettingsScreen()),
-                    child: const Padding(
-                      padding: EdgeInsets.all(8.0),
-                      child: Icon(
-                        Icons.settings_outlined,
-                        color: AppColors.onSurfaceVariant,
-                        size: 22,
+            Expanded(
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                        strokeWidth: 2.5,
+                      ),
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.screenPadding,
+                        8,
+                        AppSpacing.screenPadding,
+                        48,
+                      ),
+                      child: Column(
+                        children: [
+                          _staggeredItem(0, _buildAvatarSection()),
+                          const SizedBox(height: 32),
+                          _staggeredItem(1, _buildStatsRow()),
+                          const SizedBox(height: 28),
+                          _staggeredItem(2, _buildBioSection()),
+                          const SizedBox(height: 28),
+                          _staggeredItem(3, _buildFavoriteGenres()),
+                          const SizedBox(height: 28),
+                          _staggeredItem(4, _buildRecentActivity()),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-              Expanded(
-                child: _isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.primary,
-                          strokeWidth: 2.5,
-                        ),
-                      )
-                    : SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
-                        child: Column(
-                          children: [
-                            _staggeredItem(0, _buildAvatarSection()),
-                            const SizedBox(height: 32),
-                            _staggeredItem(1, _buildStatsRow()),
-                            const SizedBox(height: 28),
-                            _staggeredItem(2, _buildBioSection()),
-                            const SizedBox(height: 28),
-                            _staggeredItem(3, _buildFavoriteGenres()),
-                            const SizedBox(height: 28),
-                            _staggeredItem(4, _buildRecentActivity()),
-                          ],
-                        ),
-                      ),
-              ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -464,8 +442,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   void _navigateTo(BuildContext context, Widget screen) {
     Navigator.of(context).push(
       PageRouteBuilder(
-        pageBuilder: (_, __, ___) => screen,
-        transitionsBuilder: (_, animation, __, child) {
+        pageBuilder: (context, animation, secondaryAnimation) => screen,
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return SlideTransition(
             position: Tween<Offset>(
               begin: const Offset(0.1, 0),

@@ -94,82 +94,69 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          // Radial glow
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -1.3),
-                  radius: 1.4,
-                  colors: [
-                    AppColors.primaryContainer.withValues(alpha: 0.14),
-                    AppColors.background,
-                  ],
-                ),
-              ),
-            ),
-          ),
-
-          Column(
-            children: [
-              ScreenTopBar(
-                title: 'Edit Profile',
-                actions: [
-                  // Save button
-                  AnimatedOpacity(
-                    opacity: _hasChanges ? 1.0 : 0.4,
-                    duration: const Duration(milliseconds: 200),
-                    child: ResponsiveScale(
-                      onTap: _hasChanges && !_isSaving ? _save : null,
-                      child: Container(
-                        margin: const EdgeInsets.only(right: 16),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 8),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(20),
-                          gradient: _hasChanges
-                              ? const LinearGradient(
-                                  colors: [
-                                    AppColors.primary,
-                                    AppColors.primaryContainer,
-                                  ],
-                                )
-                              : null,
-                          color: _hasChanges
-                              ? null
-                              : AppColors.surfaceContainerHigh,
-                        ),
-                        child: _isSaving
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.onPrimary,
-                                ),
+      body: AppBackground(
+        glowAlpha: 0.14,
+        child: Column(
+          children: [
+            ScreenTopBar(
+              title: 'Edit Profile',
+              actions: [
+                AnimatedOpacity(
+                  opacity: _hasChanges ? 1.0 : 0.4,
+                  duration: const Duration(milliseconds: 200),
+                  child: ResponsiveScale(
+                    onTap: _hasChanges && !_isSaving ? _save : null,
+                    child: Container(
+                      margin: const EdgeInsets.only(right: 16),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        gradient: _hasChanges
+                            ? const LinearGradient(
+                                colors: [
+                                  AppColors.primary,
+                                  AppColors.primaryContainer,
+                                ],
                               )
-                            : Text(
-                                'Save',
-                                style: GoogleFonts.inter(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: _hasChanges
-                                      ? AppColors.onPrimary
-                                      : AppColors.onSurfaceVariant,
-                                ),
-                              ),
+                            : null,
+                        color:
+                            _hasChanges ? null : AppColors.surfaceContainerHigh,
                       ),
+                      child: _isSaving
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.onPrimary,
+                              ),
+                            )
+                          : Text(
+                              'Save',
+                              style: GoogleFonts.inter(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: _hasChanges
+                                    ? AppColors.onPrimary
+                                    : AppColors.onSurfaceVariant,
+                              ),
+                            ),
                     ),
                   ),
-                ],
-              ),
-              Expanded(
-                child: FadeTransition(
-                  opacity: _fadeAnim,
+                ),
+              ],
+            ),
+            Expanded(
+              child: FadeTransition(
+                opacity: _fadeAnim,
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 48),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.screenPadding,
+                    8,
+                    AppSpacing.screenPadding,
+                    48,
+                  ),
                   child: Column(
                     children: [
                       _staggeredItem(0, _buildAvatarEditor()),
@@ -178,11 +165,10 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                     ],
                   ),
                 ),
-                ),
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
