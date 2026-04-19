@@ -9,6 +9,9 @@ import '../../data/models.dart';
 import '../../data/sample_data.dart';
 import '../../presentation/screens/profile/profile_screen.dart';
 import '../../presentation/screens/settings/settings_screen.dart';
+import '../../presentation/screens/search/search_screen.dart';
+import '../../presentation/screens/browse/browse_screen.dart';
+import '../../presentation/screens/album_details/album_details_screen.dart';
 import '../now_playing/now_playing_screen.dart';
 import '../../presentation/widgets/shared_widgets.dart';
 
@@ -113,7 +116,19 @@ class HomeScreen extends StatelessWidget {
             left: 0,
             right: 0,
             bottom: 0,
-            child: AppBottomNav(activeIndex: 0),
+            child: AppBottomNav(
+              activeIndex: 0,
+              onTap: (i) {
+                if (i == 0) return;
+                if (i == 1) {
+                  _navigateSlide(context, const SearchScreen());
+                } else if (i == 2) {
+                  _navigateSlide(context, const BrowseScreen());
+                } else if (i == 3) {
+                  _navigateSlide(context, const AlbumDetailsScreen());
+                }
+              },
+            ),
           ),
         ],
       ),

@@ -95,7 +95,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
               right: 0,
               bottom: 0,
               child: AppBottomNav(
-                activeIndex: 2,
+                activeIndex: 3,
                 onTap: (i) {
                   if (i == 0) Navigator.of(context).pop();
                 },

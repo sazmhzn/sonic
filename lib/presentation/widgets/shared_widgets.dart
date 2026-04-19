@@ -171,8 +171,7 @@ class AppIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ResponsiveScale(
-      onTap: 
-      ,
+      onTap: onTap,
       child: Padding(
         padding: padding,
         child: Icon(icon, color: color, size: size),
@@ -327,9 +326,14 @@ class AppBottomNav extends StatelessWidget {
                   onTap: () => onTap?.call(1),
                 ),
                 _AppNavItem(
-                  icon: Icons.library_music_rounded,
+                  icon: Icons.explore_rounded,
                   isActive: activeIndex == 2,
                   onTap: () => onTap?.call(2),
+                ),
+                _AppNavItem(
+                  icon: Icons.library_music_rounded,
+                  isActive: activeIndex == 3,
+                  onTap: () => onTap?.call(3),
                 ),
               ],
             ),
