@@ -4,6 +4,7 @@ class Track {
   final String albumName;
   final String imageUrl;
   final String duration;
+  final String? path;
   final bool isFavorite;
 
   const Track({
@@ -12,6 +13,7 @@ class Track {
     required this.albumName,
     required this.imageUrl,
     required this.duration,
+    this.path,
     this.isFavorite = false,
   });
 }
