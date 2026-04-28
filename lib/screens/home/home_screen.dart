@@ -11,9 +11,10 @@ import '../../presentation/screens/profile/profile_screen.dart';
 import '../../presentation/screens/settings/settings_screen.dart';
 import '../../presentation/screens/search/search_screen.dart';
 import '../../presentation/screens/browse/browse_screen.dart';
-import '../../presentation/screens/album_details/album_details_screen.dart';
 import '../now_playing/now_playing_screen.dart';
 import '../../presentation/widgets/shared_widgets.dart';
+import '../library/local_songs_screen.dart';
+import '../../core/audio/playback_manager.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -125,7 +126,7 @@ class HomeScreen extends StatelessWidget {
                 } else if (i == 2) {
                   _navigateSlide(context, const BrowseScreen());
                 } else if (i == 3) {
-                  _navigateSlide(context, const AlbumDetailsScreen());
+                  _navigateSlide(context, const LocalSongsScreen());
                 }
               },
             ),
@@ -330,122 +331,145 @@ class HomeScreen extends StatelessWidget {
 
   /// Mini‑player bar, tapping navigates to Now Playing.
   Widget _buildMiniPlayer(BuildContext context) {
-    return ResponsiveScale(
-      onTap: () => _navigateToNowPlaying(context),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            height: 64,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceContainerLow.withValues(alpha: 0.9),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.05),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.4),
-                  blurRadius: 40,
-                  offset: const Offset(0, 20),
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: CachedNetworkImage(
-                          imageUrl: SampleData.miniPlayerImageUrl,
-                          width: 40,
-                          height: 40,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Cyberpunk Essentials 2077',
-                              style: GoogleFonts.inter(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.onSurface,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              'System Overload',
-                              style: GoogleFonts.inter(
-                                fontSize: 11,
-                                color: AppColors.primary,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      ResponsiveScale(
-                        onTap: () {},
-                        child: const Padding(
-                          padding: EdgeInsets.all(8.0),
-                          child: Icon(
-                            Icons.devices_outlined,
-                            color: AppColors.onSurfaceVariant,
-                            size: 22,
-                          ),
-                        ),
-                      ),
-                      ResponsiveScale(
-                        onTap: () {},
-                        child: const Padding(
-                          padding: EdgeInsets.all(4.0),
-                          child: Icon(
-                            Icons.pause,
-                            color: AppColors.onSurface,
-                            size: 28,
-                          ),
-                        ),
-                      ),
-                    ],
+    final playbackManager = PlaybackManager();
+    return StreamBuilder<bool>(
+      stream: playbackManager.playingStream,
+      builder: (context, snapshot) {
+        final track = playbackManager.currentTrack;
+        final isPlaying = snapshot.data ?? playbackManager.isPlaying;
+
+        if (track == null) return const SizedBox.shrink();
+
+        return ResponsiveScale(
+          onTap: () => _navigateToNowPlaying(context),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: Container(
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceContainerLow.withValues(alpha: 0.9),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.05),
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.4),
+                      blurRadius: 40,
+                      offset: const Offset(0, 20),
+                    ),
+                  ],
                 ),
-                // Progress bar
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    height: 3,
-                    color: Colors.white.withValues(alpha: 0.1),
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: 0.33,
-                      child: Container(
-                        height: 3,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.only(
-                            bottomLeft: Radius.circular(14),
+                child: Stack(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: track.imageUrl.isNotEmpty
+                                ? CachedNetworkImage(
+                                    imageUrl: track.imageUrl,
+                                    width: 40,
+                                    height: 40,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Container(
+                                    width: 40,
+                                    height: 40,
+                                    color: AppColors.surfaceContainerHigh,
+                                    child: const Icon(Icons.music_note, color: AppColors.primary, size: 20),
+                                  ),
                           ),
-                        ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  track.title,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.onSurface,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  track.artist,
+                                  style: GoogleFonts.inter(
+                                    fontSize: 11,
+                                    color: AppColors.primary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          ResponsiveScale(
+                            onTap: () => playbackManager.togglePlayback(),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4.0),
+                              child: Icon(
+                                isPlaying ? Icons.pause : Icons.play_arrow_rounded,
+                                color: AppColors.onSurface,
+                                size: 28,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
+                    // Progress bar
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: StreamBuilder<Duration>(
+                        stream: playbackManager.audioPlayer.onPositionChanged,
+                        builder: (context, posSnapshot) {
+                          return StreamBuilder<Duration?>(
+                            stream: playbackManager.audioPlayer.onDurationChanged,
+                            builder: (context, durSnapshot) {
+                              final position = posSnapshot.data ?? Duration.zero;
+                              final duration = durSnapshot.data ?? Duration.zero;
+                              final double progress = duration.inMilliseconds > 0
+                                  ? position.inMilliseconds / duration.inMilliseconds
+                                  : 0.0;
+
+                              return Container(
+                                height: 3,
+                                color: Colors.white.withValues(alpha: 0.1),
+                                alignment: Alignment.centerLeft,
+                                child: FractionallySizedBox(
+                                  widthFactor: progress.clamp(0.0, 1.0),
+                                  child: Container(
+                                    height: 3,
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.primary,
+                                      borderRadius: BorderRadius.only(
+                                        bottomLeft: Radius.circular(14),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

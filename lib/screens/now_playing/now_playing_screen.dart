@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../../data/sample_data.dart';
 import '../../presentation/widgets/shared_widgets.dart';
+import '../../core/audio/playback_manager.dart';
+import '../../data/models.dart';
 
 class NowPlayingScreen extends StatefulWidget {
   const NowPlayingScreen({super.key});
@@ -15,9 +16,8 @@ class NowPlayingScreen extends StatefulWidget {
 
 class _NowPlayingScreenState extends State<NowPlayingScreen>
     with SingleTickerProviderStateMixin {
-  bool _isPlaying = true;
+  final PlaybackManager _playbackManager = PlaybackManager();
   bool _isFavorite = false;
-  double _progress = 0.39; // 01:42 / 04:15
 
   late final AnimationController _albumScaleController;
   late final Animation<double> _albumScale;
@@ -61,31 +61,40 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       SizedBox(width: 4),
                     ],
                   ),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.screenPadding,
-                        8,
-                        AppSpacing.screenPadding,
-                        120,
-                      ),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 8),
-                          _staggeredItem(0, _buildAlbumArt()),
-                          const SizedBox(height: 32),
-                          _staggeredItem(1, _buildTrackInfo()),
-                          const SizedBox(height: 24),
-                          _staggeredItem(2, _buildProgressBar()),
-                          const SizedBox(height: 24),
-                          _staggeredItem(3, _buildPlaybackControls()),
-                          const SizedBox(height: 40),
-                          _staggeredItem(4, _buildLyricsSection()),
-                          const SizedBox(height: 24),
-                          _staggeredItem(5, _buildSecondaryControls()),
-                        ],
-                      ),
-                    ),
+                  StreamBuilder<bool>(
+                    stream: _playbackManager.playingStream,
+                    builder: (context, snapshot) {
+                      final track = _playbackManager.currentTrack;
+                      if (track == null) {
+                        return const Expanded(child: Center(child: Text('No song playing')));
+                      }
+                      return Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.screenPadding,
+                            8,
+                            AppSpacing.screenPadding,
+                            120,
+                          ),
+                          child: Column(
+                            children: [
+                              const SizedBox(height: 8),
+                              _staggeredItem(0, _buildAlbumArt(track)),
+                              const SizedBox(height: 32),
+                              _staggeredItem(1, _buildTrackInfo(track)),
+                              const SizedBox(height: 24),
+                              _staggeredItem(2, _buildProgressBar()),
+                              const SizedBox(height: 24),
+                              _staggeredItem(3, _buildPlaybackControls(snapshot.data ?? _playbackManager.isPlaying)),
+                              const SizedBox(height: 40),
+                              _staggeredItem(4, _buildLyricsSection()),
+                              const SizedBox(height: 24),
+                              _staggeredItem(5, _buildSecondaryControls()),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
@@ -132,7 +141,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   }
 
   /// Album art with decorative offset border.
-  Widget _buildAlbumArt() {
+  Widget _buildAlbumArt(Track track) {
     return Center(
       child: SizedBox(
         width: 320,
@@ -171,31 +180,36 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                       child: child,
                     );
                   },
-                  child: Container(
-                    width: 300,
-                    height: 300,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.5),
-                          blurRadius: 40,
-                          offset: const Offset(0, 20),
-                        ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        CachedNetworkImage(
-                          imageUrl: SampleData.nowPlayingAlbumArtUrl,
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) => Container(
-                            color: AppColors.surfaceContainerHigh,
+                    child: Container(
+                      width: 300,
+                      height: 300,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.5),
+                            blurRadius: 40,
+                            offset: const Offset(0, 20),
                           ),
-                        ),
-                        // Subtle gradient at the bottom
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          track.imageUrl.isNotEmpty
+                              ? CachedNetworkImage(
+                                  imageUrl: track.imageUrl,
+                                  fit: BoxFit.cover,
+                                  placeholder: (context, url) => Container(
+                                    color: AppColors.surfaceContainerHigh,
+                                  ),
+                                )
+                              : Container(
+                                  color: AppColors.surfaceContainerHigh,
+                                  child: const Icon(Icons.music_note, color: AppColors.primary, size: 100),
+                                ),
+                          // Subtle gradient at the bottom
                         Align(
                           alignment: Alignment.bottomCenter,
                           child: Container(
@@ -224,7 +238,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
     );
   }
 
-  Widget _buildTrackInfo() {
+  Widget _buildTrackInfo(Track track) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
@@ -233,22 +247,26 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Neon Pulse',
+                track.title,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 28,
+                  fontSize: 24,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
                   color: AppColors.onSurface,
                 ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
               Text(
-                'The Midnight Curator',
+                track.artist,
                 style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
                   color: AppColors.onSurfaceVariant,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -270,55 +288,81 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
   }
 
   Widget _buildProgressBar() {
-    return Column(
-      children: [
-        // Track slider
-        SliderTheme(
-          data: SliderThemeData(
-            trackHeight: 5,
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 0),
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 0),
-            activeTrackColor: AppColors.primary,
-            inactiveTrackColor: AppColors.surfaceContainerHighest,
-            trackShape: const RoundedRectSliderTrackShape(),
-          ),
-          child: Slider(
-            value: _progress,
-            onChanged: (v) => setState(() => _progress = v),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '01:42',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 1.5,
-                  color: AppColors.onSurfaceVariant.withValues(alpha: 0.7),
+    return StreamBuilder<Duration>(
+      stream: _playbackManager.audioPlayer.onPositionChanged,
+      builder: (context, posSnapshot) {
+        return StreamBuilder<Duration?>(
+          stream: _playbackManager.audioPlayer.onDurationChanged,
+          builder: (context, durSnapshot) {
+            final position = posSnapshot.data ?? Duration.zero;
+            final duration = durSnapshot.data ?? Duration.zero;
+            final double value = duration.inMilliseconds > 0
+                ? position.inMilliseconds / duration.inMilliseconds
+                : 0.0;
+
+            return Column(
+              children: [
+                // Track slider
+                SliderTheme(
+                  data: SliderThemeData(
+                    trackHeight: 5,
+                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 0),
+                    overlayShape: const RoundSliderOverlayShape(overlayRadius: 0),
+                    activeTrackColor: AppColors.primary,
+                    inactiveTrackColor: AppColors.surfaceContainerHighest,
+                    trackShape: const RoundedRectSliderTrackShape(),
+                  ),
+                  child: Slider(
+                    value: value.clamp(0.0, 1.0),
+                    onChanged: (v) {
+                      final targetMs = v * duration.inMilliseconds;
+                      _playbackManager.audioPlayer.seek(Duration(milliseconds: targetMs.toInt()));
+                    },
+                  ),
                 ),
-              ),
-              Text(
-                '04:15',
-                style: GoogleFonts.inter(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 1.5,
-                  color: AppColors.onSurfaceVariant.withValues(alpha: 0.7),
+                const SizedBox(height: 4),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        _formatDuration(position),
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 1.5,
+                          color: AppColors.onSurfaceVariant.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      Text(
+                        _formatDuration(duration),
+                        style: GoogleFonts.inter(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 1.5,
+                          color: AppColors.onSurfaceVariant.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
-      ],
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
-  Widget _buildPlaybackControls() {
+  String _formatDuration(Duration duration) {
+    String twoDigits(int n) => n.toString().padLeft(2, "0");
+    String twoDigitMinutes = twoDigits(duration.inMinutes.remainder(60));
+    String twoDigitSeconds = twoDigits(duration.inSeconds.remainder(60));
+    return "$twoDigitMinutes:$twoDigitSeconds";
+  }
+
+  Widget _buildPlaybackControls(bool isPlaying) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -337,7 +381,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
             const SizedBox(width: 20),
             // Play / Pause (big gradient button)
             ResponsiveScale(
-              onTap: () => setState(() => _isPlaying = !_isPlaying),
+              onTap: () => _playbackManager.togglePlayback(),
               child: Container(
                 width: 76,
                 height: 76,
@@ -357,7 +401,7 @@ class _NowPlayingScreenState extends State<NowPlayingScreen>
                   ],
                 ),
                 child: Icon(
-                  _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   color: AppColors.onPrimary,
                   size: 40,
                 ),

@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:sonic_editorial/data/sample_data.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../presentation/widgets/shared_widgets.dart';
@@ -16,7 +17,15 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _ctrl = TextEditingController();
+  late final SearchController _searchController;
+
   int _activeFilter = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = SearchController();
+  }
 
   @override
   void dispose() {
@@ -45,9 +54,58 @@ class _SearchScreenState extends State<SearchScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const SizedBox(height: 8),
-                    _TopBar(
-                      controller: _ctrl,
-                      onAvatarTap: () {},
+                    _TopBar(controller: _ctrl, onAvatarTap: () {}),
+                    const SizedBox(height: 18),
+                    SearchAnchor(
+                      searchController: _searchController,
+                      builder:
+                          (BuildContext context, SearchController controller) {
+                            return SearchBar(
+                              controller: controller,
+                              padding: const WidgetStatePropertyAll<EdgeInsets>(
+                                EdgeInsets.fromLTRB(24, 0, 12, 0),
+                              ),
+                              leading: const Icon(Icons.search),
+                              hintText: 'Search...',
+                              onTap: () {
+                                controller.openView();
+                              },
+                              onChanged: (_) {
+                                controller.openView();
+                              },
+                            );
+                          },
+                      suggestionsBuilder:
+                          (BuildContext context, SearchController controller) {
+                            final query = controller.text.toLowerCase();
+
+                            final tracks = SampleData.trendingTracks.where((
+                              track,
+                            ) {
+                              return track.title.toLowerCase().contains(
+                                    query,
+                                  ) ||
+                                  track.artist.toLowerCase().contains(query);
+                            }).toList();
+
+                            return List.generate(tracks.length, (index) {
+                              final track = tracks[index];
+
+                              return _SuggestionRow(
+                                title: track.title,
+                                subtitle: track.artist,
+                                duration: track.duration,
+                                imageUrl: track.imageUrl,
+                                onTap: () {
+                                  controller.closeView(track.title);
+                                  _navReplace(
+                                    context,
+                                    const AlbumDetailsScreen(),
+                                  );
+                                },
+                              );
+                            });
+                          },
                     ),
                     const SizedBox(height: 18),
                     _FilterRow(
@@ -69,7 +127,12 @@ class _SearchScreenState extends State<SearchScreen> {
                           ),
                         ),
                         ResponsiveScale(
-                          onTap: () {},
+                          onTap: () {
+                            setState(() {
+                              _activeFilter = 0;
+                            });
+                            _searchController.clear();
+                          },
                           child: Text(
                             'CLEAR ALL',
                             style: GoogleFonts.inter(
@@ -98,7 +161,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         _RecentItem(
                           title: 'Midnight Jazz',
                           imageUrl:
-                              'https://images.unsplash.com/photo-1520975693411-b4b7a21f1e22?auto=format&fit=crop&w=800&q=60',
+                              'https://images.unsplash.com/photo-1725830071503-d705ef4a0975?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
                         ),
                         _RecentItem(
                           title: 'Deep Echoes',
@@ -106,7 +169,8 @@ class _SearchScreenState extends State<SearchScreen> {
                               'https://images.unsplash.com/photo-1557683304-673a23048d34?auto=format&fit=crop&w=800&q=60',
                         ),
                       ],
-                      onTap: () => _navReplace(context, const AlbumDetailsScreen()),
+                      onTap: () =>
+                          _navReplace(context, const AlbumDetailsScreen()),
                     ),
                     const SizedBox(height: 26),
                     Text(
@@ -188,15 +252,13 @@ void _navReplace(BuildContext context, Widget screen) {
       pageBuilder: (context, animation, secondaryAnimation) => screen,
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         return SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0.1, 0),
-            end: Offset.zero,
-          ).animate(
-            CurvedAnimation(
-              parent: animation,
-              curve: const Cubic(0.23, 1, 0.32, 1),
-            ),
-          ),
+          position: Tween<Offset>(begin: const Offset(0.1, 0), end: Offset.zero)
+              .animate(
+                CurvedAnimation(
+                  parent: animation,
+                  curve: const Cubic(0.23, 1, 0.32, 1),
+                ),
+              ),
           child: FadeTransition(opacity: animation, child: child),
         );
       },
@@ -430,4 +492,3 @@ class _SuggestionRow extends StatelessWidget {
     );
   }
 }
-
